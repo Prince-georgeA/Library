@@ -135,6 +135,16 @@ h1{padding-right:108px}#toast{right:12px}
 h1{font-size:23px}#feature{margin-top:26px}.sp.vy,.sp.vy:nth-child(3n){font-size:12px;padding-top:14px;padding-bottom:6px}
 .kinds{margin-top:8px}.kinds button{min-height:36px;padding:4px 14px;font-size:13px}
 .sp.vy.alb{border-top:6px solid #f2c65a}
+@media(min-width:601px){
+#nav{display:flex;gap:8px;justify-content:center;max-width:900px;margin:14px auto 0}
+#nav button{flex:0 1 180px;font-weight:600}
+#nav [aria-pressed=true]{background:#f7c453;color:#3a2f1c;border-color:#f7c453}
+section:not(.on),section h2{display:none}
+.row:not(.grid):not(.empty){min-height:232px;padding-top:10px;margin-bottom:12px}
+.sp,.sp:nth-child(3n),.sp.vy,.sp.vy:nth-child(3n){height:212px}
+.sp:nth-child(3n):not(.vy){height:202px}
+}
+.back{overflow:hidden}.back>*{flex-shrink:0;overflow-wrap:anywhere}
 </style>
 <h1>My Library</h1>
 <div id="status">Loading your library…</div>
@@ -194,6 +204,14 @@ function toggle(id){
  document.querySelectorAll('.row').forEach((r,i)=>r.scrollLeft=scroll[i]);
  if(x)scrollTo({top:0,behavior:still()?'auto':'smooth'});
 }
+function fit(box){
+ const over=()=>box.scrollHeight>box.clientHeight;
+ for(const e of [box.querySelector('p'),box.querySelector('small'),box.querySelector('b')]){
+  if(!over())return;
+  const words=e.textContent.trim().split(/\s+/);
+  while(words.length&&over()){words.pop();e.textContent=words.join(' ').replace(/[\s.,;:!?·-]+$/,'')+'....'}
+ }
+}
 function feature(){
  const box=$('#feature'),list=queueList(),x=list.find(y=>y.id===open)||list.find(y=>y.id===fid)||list[0];
  if(!x){box.replaceChildren();fid=null;return}
@@ -218,6 +236,7 @@ function feature(){
  }
  if(music){const lab=el('span',{className:'lab'});art(lab,x);const rec=el('span',{className:'rec'},lab);if(same)rec.style.animation='none';stage.prepend(rec)}
  box.replaceChildren(stage);
+ fit(back);
  if(!same&&!still())stage.animate([{opacity:0,transform:'perspective(900px) rotateY(-55deg) translateY(16px)'},{opacity:1,transform:'none'}],{duration:800,easing:'cubic-bezier(.22,1,.36,1)'});
 }
 setInterval(()=>{
@@ -241,10 +260,10 @@ let cat='Movie',grid=false;try{grid=localStorage.getItem('grid')==='1'}catch{}
 const added=x=>+x.id.slice(1)||0,sorters={new:(a,b)=>added(b)-added(a),title:(a,b)=>a.title.localeCompare(b.title),rating:(a,b)=>(b.rating||0)-(a.rating||0)};
 try{const u=JSON.parse(localStorage.getItem('ui'))||{};cat=group(u.cat||cat);Object.assign(tab,u.tab);$('#sort').value=u.sort||'new'}catch{}
 function shelves(row){
- if(grid||innerWidth>600||row.classList.contains('empty'))return[row];
- const n=Math.max(1,Math.floor((document.documentElement.clientWidth-61)/49)),kids=[...row.children],out=[];
+ if(grid||row.classList.contains('empty'))return[row];
+ const n=Math.max(1,Math.floor((Math.min(900,document.documentElement.clientWidth-40)-21)/49)),kids=[...row.children],out=[];
  while(kids.length)out.push(el('div',{className:'row'},...kids.splice(0,n)));
- if(out.length<2)out.push(el('div',{className:'row'}));
+ while(out.length<(innerWidth>600?3:2))out.push(el('div',{className:'row'}));
  return out;
 }
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;render()}});
