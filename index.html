@@ -336,10 +336,10 @@ async function search(type,name,key){
   return d.docs.map(b=>({label:b.title+', '+(b.author_name?.[0]||'unknown author'),get:async()=>{const w=await json('https://openlibrary.org'+b.key+'.json').catch(()=>({}));return{title:b.title,by:b.author_name?.join(', '),year:b.first_publish_year,cat:b.subject?.slice(0,3).join(', '),desc:w.description?.value||w.description||'',img:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-L.jpg':'',link:'https://openlibrary.org'+b.key}}}));
  }
  if(type==='Album'){
-  const a=await jsonp('https://itunes.apple.com/search?media=music&entity=album&limit=40&term='+q);
+  const a=await jsonp('https://itunes.apple.com//search?media=music&entity=album&limit=40&term='+q);
   return a.results.map(t=>({label:'Album: '+t.collectionName+', '+t.artistName+' ('+t.trackCount+' tracks)',get:async()=>({title:t.collectionName,by:t.artistName,year:(t.releaseDate||'').slice(0,4),cat:t.primaryGenreName,desc:'Album with '+t.trackCount+' tracks.',img:(t.artworkUrl100||'').replace('100x100','600x600'),link:t.collectionViewUrl})}));
  }
- const d=await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=40&term='+q);
+ const d=await jsonp('https://itunes.apple.com//search?media=music&entity=song&limit=40&term='+q);
  return d.results.map(t=>({label:'Song: '+t.trackName+', '+t.artistName+' (album: '+t.collectionName+')',get:async()=>({title:t.trackName,by:t.artistName,year:(t.releaseDate||'').slice(0,4),cat:t.primaryGenreName,desc:'From the album '+t.collectionName+'.',img:(t.artworkUrl100||'').replace('100x100','600x600'),link:t.trackViewUrl})}));
 }
 let editing=null,run=0,warned='';
