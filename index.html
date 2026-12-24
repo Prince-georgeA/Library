@@ -322,6 +322,15 @@ function save(x){const i=items.findIndex(y=>y.id===x.id);i<0?items.push(x):items
 function remove(x){items=items.filter(y=>y.id!==x.id);queue(x.id,'del');store()}
 const json=async u=>{const r=await fetch(u);if(!r.ok){const b=await r.json().catch(()=>({}));throw Error(b.Error||'The source did not respond (error '+r.status+').')}return r.json()};
 const jsonp=u=>new Promise((ok,no)=>{const n='cb'+Date.now(),t=el('script'),done=()=>{clearTimeout(w);t.remove();delete window[n]},w=setTimeout(()=>{done();no(Error('Apple did not respond.'))},10000);window[n]=d=>{done();ok(d)};t.onerror=()=>{done();no(Error('Apple could not be reached.'))};t.src=u+'&callback='+n;document.head.append(t)});
+// backup music catalog for when Apple can't be reached
+async function deezer(kind,q){
+ const get=u=>jsonp(u+(u.includes('?')?'&':'?')+'output=jsonp').then(r=>{if(r.error)throw Error('Deezer search failed.');return r},()=>{throw Error('Neither Apple nor Deezer could be reached.')});
+ const r=await get('https://api.deezer.com/search/'+kind+'?limit=40&q='+q),isAlbum=kind==='album';
+ return r.data.map(t=>{const al=isAlbum?t:t.album,by=t.artist.name;return{
+  label:isAlbum?'Album: '+t.title+', '+by+' ('+t.nb_tracks+' tracks)':'Song: '+t.title+', '+by+' (album: '+al.title+')',
+  get:async()=>{const x=await get('https://api.deezer.com/album/'+al.id).catch(()=>({}));
+   return{title:t.title,by,year:(x.release_date||'').slice(0,4),cat:x.genres?.data?.[0]?.name||'',desc:isAlbum?'Album with '+t.nb_tracks+' tracks.':'From the album '+al.title+'.',img:al.cover_xl||'',link:t.link}}}});
+}
 const clean=v=>v&&v!=='N/A'?v:'';
 async function search(type,name,key){
  const q=encodeURIComponent(name);
@@ -336,10 +345,10 @@ async function search(type,name,key){
   return d.docs.map(b=>({label:b.title+', '+(b.author_name?.[0]||'unknown author'),get:async()=>{const w=await json('https://openlibrary.org'+b.key+'.json').catch(()=>({}));return{title:b.title,by:b.author_name?.join(', '),year:b.first_publish_year,cat:b.subject?.slice(0,3).join(', '),desc:w.description?.value||w.description||'',img:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-L.jpg':'',link:'https://openlibrary.org'+b.key}}}));
  }
  if(type==='Album'){
-  const a=await jsonp('https://itunes.apple.com//search?media=music&entity=album&limit=40&term='+q);
+  let a;try{a=await jsonp('https://itunes.apple.com//search?media=music&entity=album&limit=40&term='+q)}catch(e){return deezer('album',q)}
   return a.results.map(t=>({label:'Album: '+t.collectionName+', '+t.artistName+' ('+t.trackCount+' tracks)',get:async()=>({title:t.collectionName,by:t.artistName,year:(t.releaseDate||'').slice(0,4),cat:t.primaryGenreName,desc:'Album with '+t.trackCount+' tracks.',img:(t.artworkUrl100||'').replace('100x100','600x600'),link:t.collectionViewUrl})}));
  }
- const d=await jsonp('https://itunes.apple.com//search?media=music&entity=song&limit=40&term='+q);
+ let d;try{d=await jsonp('https://itunes.apple.com//search?media=music&entity=song&limit=40&term='+q)}catch(e){return deezer('track',q)}
  return d.results.map(t=>({label:'Song: '+t.trackName+', '+t.artistName+' (album: '+t.collectionName+')',get:async()=>({title:t.trackName,by:t.artistName,year:(t.releaseDate||'').slice(0,4),cat:t.primaryGenreName,desc:'From the album '+t.collectionName+'.',img:(t.artworkUrl100||'').replace('100x100','600x600'),link:t.trackViewUrl})}));
 }
 let editing=null,run=0,warned='';
