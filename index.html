@@ -152,6 +152,13 @@ h1{margin:-8px auto 8px;line-height:44px}
 /* iOS zooms into fields under 16px; manipulation stops double-tap zoom */
 input,select,textarea{font-size:16px}
 body,button,summary,a,label{touch-action:manipulation}
+/* movies as Blu-ray cases: equal height, blue edge, poster strip */
+.row .sp.br.br{display:flex;flex-direction:column;align-items:stretch;writing-mode:horizontal-tb;flex:0 0 36px;height:230px;padding:0;border:2px solid #3b8be0;border-radius:4px 4px 2px 2px;background:#111418!important;color:#fff!important;box-shadow:inset 3px 0 4px #fff3}
+.row .sp.br::before,.row .sp.br::after{display:none}
+.br-cap{flex:none;background:#1565c0;font:700 7px/18px system-ui,sans-serif;text-align:center;white-space:nowrap}
+.br-title{flex:1;min-height:0;align-self:center;writing-mode:vertical-rl;padding:8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.br-art{flex:none;height:48px;background:#2b3440 center/cover no-repeat}
+@media(max-width:600px){.row .sp.br.br{flex-basis:42px;height:196px}}
 </style>
 <h1>My Library</h1>
 <div id="status">Loading your library…</div>
@@ -266,6 +273,11 @@ document.addEventListener('click',e=>{if(open&&!e.target.closest('#feature,[data
 let cat='Movie',grid=false;try{grid=localStorage.getItem('grid')==='1'}catch{}
 const added=x=>+x.id.slice(1)||0,sorters={new:(a,b)=>added(b)-added(a),title:(a,b)=>a.title.localeCompare(b.title),rating:(a,b)=>(b.rating||0)-(a.rating||0)};
 try{const u=JSON.parse(localStorage.getItem('ui'))||{};cat=group(u.cat||cat);Object.assign(tab,u.tab);$('#sort').value=u.sort||'new'}catch{}
+function bluray(b,x){
+ b.classList.add('br');b.classList.remove('long');
+ const pic=el('span',{className:'br-art'});art(pic,x);
+ b.replaceChildren(el('span',{className:'br-cap',textContent:'Blu-ray'}),el('span',{className:'br-title',textContent:x.title}),pic);
+}
 function shelves(row){
  if(grid||row.classList.contains('empty'))return[row];
  const n=Math.max(1,Math.floor((Math.min(900,document.documentElement.clientWidth-40)-21)/49)),kids=[...row.children],out=[];
@@ -286,7 +298,7 @@ function render(){
   const shown=list.filter(i=>inCat(i,t)&&where(i)===tab[t]&&(i.title+' '+(i.by||'')).toLowerCase().includes(term)).sort(sorters[$('#sort').value]);
   for(const x of shown){
    if(grid){const g=el('button',{className:'tile',title:x.title,onclick:()=>toggle(x.id)},el('span',{textContent:x.img?'':x.title}));g.ariaLabel=x.title;art(g,x);tint(x);row.append(g);continue}
-   const sp=el('button',{className:'sp'+(x.id===open?' sel':''),textContent:x.title,title:x.title,onclick:()=>toggle(x.id)});sp.dataset.id=x.id;sp.style.background=color(x);sp.style.color=ink(color(x));if(x.title.length>28)sp.classList.add('long');tint(x);if(t==='Music'){vinyl(sp,x);if(x.type==='Album')sp.classList.add('alb')}row.append(sp)
+   const sp=el('button',{className:'sp'+(x.id===open?' sel':''),textContent:x.title,title:x.title,onclick:()=>toggle(x.id)});sp.dataset.id=x.id;sp.style.background=color(x);sp.style.color=ink(color(x));if(x.title.length>28)sp.classList.add('long');tint(x);if(x.type==='Movie')bluray(sp,x);if(t==='Music'){vinyl(sp,x);if(x.type==='Album')sp.classList.add('alb')}row.append(sp)
   }
   const tabs=el('div',{className:'tabs'},...[['wish','Wishlist'],['done',DONE[t]]].map(([k,n])=>el('button',{textContent:n+' ('+list.filter(i=>inCat(i,t)&&where(i)===k).length+')',ariaPressed:String(tab[t]===k),onclick:()=>{tab[t]=k;open=null;render()}})));
   if(grid)row.classList.add('grid');
