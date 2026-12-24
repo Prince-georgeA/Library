@@ -147,8 +147,11 @@ section:not(.on),section h2{display:none}
 .back{overflow:hidden}.back>*{flex-shrink:0;overflow-wrap:anywhere}
 /* header: title shares a 44px row with the icons, text starts below */
 #menu,#find,#add{position:absolute}
-h1{margin:-8px 0 8px;line-height:44px}
+h1{margin:-8px auto 8px;line-height:44px}
 #status{line-height:1.4}
+/* iOS zooms into fields under 16px; manipulation stops double-tap zoom */
+input,select,textarea{font-size:16px}
+body,button,summary,a,label{touch-action:manipulation}
 </style>
 <h1>My Library</h1>
 <div id="status">Loading your library…</div>
