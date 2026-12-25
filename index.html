@@ -8,6 +8,7 @@
 <title>My Library</title>
 <meta name="claude:search" content="A personal digital bookshelf for movies, books and songs. Click a spine to pull out its cover, open the details, and give your own star rating.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://covers.openlibrary.org">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600&display=swap">
 <style>
 :root{--bg:#eceef0;--panel:#fff;--ink:#1b1d21;--mute:#646a73;--line:#c9cdd3;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -163,6 +164,8 @@ body,button,summary,a,label{touch-action:manipulation}
 .row.full .sp.sp.sp.sp{flex-grow:1}
 /* headroom so the lifted, outlined spine stays clear of the buttons; 5th shelf swipes */
 .row:not(.grid):not(.empty){padding-top:18px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+/* book titles stay between the gold bands */
+.sp-t{display:block;height:100%;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 </style>
 <h1>My Library</h1>
 <div id="status">Loading your library…</div>
@@ -198,13 +201,16 @@ const colors=['#a8323a','#c4553b','#e2a23e','#5d605c','#8a2f35','#b9772f','#6f6a
 const samples=[{id:'s1',ex:1,status:'wish',type:'Movie',title:'The Paper Lighthouse',by:'A. Example',year:'2019',cat:'Drama, Mystery',desc:'A retired keeper returns to a closed lighthouse and finds letters that someone is still writing to him.',rating:3.5},{id:'s2',ex:1,status:'wish',type:'Book',title:'The Salt Orchard',by:'B. Sample',rating:4},{id:'s3',ex:1,status:'wish',type:'Song',title:'Last Train Lullaby',by:'C. Demo',rating:4.5}];
 let items=[],open=null;
 const color=x=>x.color||colors[[...x.title].reduce((a,c)=>a+c.charCodeAt(0),0)%colors.length];
-const art=(e,x)=>{e.style.background=color(x);if(x.img){e.style.backgroundImage=`url("${x.img.replace(/"/g,'%22')}")`;e.style.backgroundSize='cover';e.classList.add('loading');const im=new Image();im.onload=im.onerror=()=>e.classList.remove('loading');im.src=x.img}};
+const size=(u,z)=>u.replace(/(covers\.openlibrary\.org\/.*)-L\.jpg$/,'$1-'+z+'.jpg');
+const warmed=new Map();
+const warm=u=>{if(!warmed.has(u)){const i=new Image();i.src=u;warmed.set(u,i)}return warmed.get(u)};
+const art=(e,x)=>{e.style.background=color(x);if(x.img){const big=x.img.replace(/"/g,'%22'),quick=size(big,'M');e.style.backgroundImage=quick===big?`url("${big}")`:`url("${big}"),url("${quick}")`;e.style.backgroundSize='cover';e.classList.add('loading');const im=warm(size(x.img,'M')),done=()=>e.classList.remove('loading');if(im.complete)done();else{im.addEventListener('load',done);im.addEventListener('error',done)}}};
 const ink=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#161616':'#f7f1e4'};
 const tried=new Set();
 async function tint(x){
  if(!x.img||x.color||tried.has(x.img))return;tried.add(x.img);
  try{
-  const b=await createImageBitmap(await(await fetch(x.img,{cache:'reload'})).blob()),c=el('canvas',{width:40,height:60}),g=c.getContext('2d');
+  const b=await createImageBitmap(await(await fetch(size(x.img,'S'),size(x.img,'S')===x.img?{cache:'reload'}:{})).blob()),c=el('canvas',{width:40,height:60}),g=c.getContext('2d');
   g.drawImage(b,0,0,40,60);const p=g.getImageData(0,0,40,60).data,m={};
   for(let i=0;i<p.length;i+=4){const v=[p[i],p[i+1],p[i+2]],k=v.map(n=>n>>6).join(),hi=Math.max(...v),w=1+(hi?(hi-Math.min(...v))/hi:0)*3,e=m[k]||=[0,0,0,0];v.forEach((n,j)=>e[j]+=n*w);e[3]+=w}
   const t=Object.values(m).sort((a,b)=>b[3]-a[3])[0];
@@ -310,7 +316,7 @@ function render(){
   const shown=list.filter(i=>inCat(i,t)&&where(i)===tab[t]&&(i.title+' '+(i.by||'')).toLowerCase().includes(term)).sort(sorters[$('#sort').value]);
   for(const x of shown){
    if(grid){const g=el('button',{className:'tile',title:x.title,onclick:()=>toggle(x.id)},el('span',{textContent:x.img?'':x.title}));g.ariaLabel=x.title;art(g,x);tint(x);row.append(g);continue}
-   const sp=el('button',{className:'sp'+(x.id===open?' sel':''),textContent:x.title,title:x.title,onclick:()=>toggle(x.id)});sp.dataset.id=x.id;sp.style.background=color(x);sp.style.color=ink(color(x));if(x.title.length>28)sp.classList.add('long');tint(x);if(x.type==='Movie')bluray(sp,x);if(t==='Music'){vinyl(sp,x);if(x.type==='Album')sp.classList.add('alb')}row.append(sp)
+   const sp=el('button',{className:'sp'+(x.id===open?' sel':''),textContent:x.title,title:x.title,onclick:()=>toggle(x.id)});sp.dataset.id=x.id;sp.style.background=color(x);sp.style.color=ink(color(x));if(x.title.length>28)sp.classList.add('long');tint(x);if(x.type==='Book'){if(x.img)warm(size(x.img,'M'));sp.classList.toggle('long',x.title.length>18);sp.replaceChildren(el('span',{className:'sp-t',textContent:x.title}))}if(x.type==='Movie')bluray(sp,x);if(t==='Music'){vinyl(sp,x);if(x.type==='Album')sp.classList.add('alb')}row.append(sp)
   }
   const tabs=el('div',{className:'tabs'},...[['wish','Wishlist'],['done',DONE[t]]].map(([k,n])=>el('button',{textContent:n+' ('+list.filter(i=>inCat(i,t)&&where(i)===k).length+')',ariaPressed:String(tab[t]===k),onclick:()=>{tab[t]=k;open=null;render()}})));
   if(grid)row.classList.add('grid');
