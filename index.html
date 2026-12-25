@@ -200,7 +200,9 @@ const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(do
 const colors=['#a8323a','#c4553b','#e2a23e','#5d605c','#8a2f35','#b9772f','#6f6a5c','#44575a'];
 const samples=[{id:'s1',ex:1,status:'wish',type:'Movie',title:'The Paper Lighthouse',by:'A. Example',year:'2019',cat:'Drama, Mystery',desc:'A retired keeper returns to a closed lighthouse and finds letters that someone is still writing to him.',rating:3.5},{id:'s2',ex:1,status:'wish',type:'Book',title:'The Salt Orchard',by:'B. Sample',rating:4},{id:'s3',ex:1,status:'wish',type:'Song',title:'Last Train Lullaby',by:'C. Demo',rating:4.5}];
 let items=[],open=null;
-const color=x=>x.color||colors[[...x.title].reduce((a,c)=>a+c.charCodeAt(0),0)%colors.length];
+let hues={};try{hues=JSON.parse(localStorage.getItem('hues'))||{}}catch{}
+let repaint;
+const color=x=>hues[x.img]||x.color||colors[[...x.title].reduce((a,c)=>a+c.charCodeAt(0),0)%colors.length];
 const size=(u,z)=>u.replace(/(covers\.openlibrary\.org\/.*)-L\.jpg$/,'$1-'+z+'.jpg');
 const warmed=new Map();
 const warm=u=>{if(!warmed.has(u)){const i=new Image();i.src=u;warmed.set(u,i)}return warmed.get(u)};
@@ -208,14 +210,17 @@ const art=(e,x)=>{e.style.background=color(x);if(x.img){const big=x.img.replace(
 const ink=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#161616':'#f7f1e4'};
 const tried=new Set();
 async function tint(x){
- if(!x.img||x.color||tried.has(x.img))return;tried.add(x.img);
+ if(!x.img||x.color||hues[x.img]||tried.has(x.img))return;tried.add(x.img);
  try{
-  const b=await createImageBitmap(await(await fetch(size(x.img,'S'),size(x.img,'S')===x.img?{cache:'reload'}:{})).blob()),c=el('canvas',{width:40,height:60}),g=c.getContext('2d');
+  const small=size(x.img,'S'),get=async u=>{const r=await fetch(u,{cache:'reload'});if(!r.ok)throw Error();return createImageBitmap(await r.blob())};
+  // some cover hosts block colour reading; an image proxy is the fallback
+  const b=await get(small).catch(()=>get('https://wsrv.nl/?w=80&output=jpg&url='+encodeURIComponent(small))),c=el('canvas',{width:40,height:60}),g=c.getContext('2d');
   g.drawImage(b,0,0,40,60);const p=g.getImageData(0,0,40,60).data,m={};
   for(let i=0;i<p.length;i+=4){const v=[p[i],p[i+1],p[i+2]],k=v.map(n=>n>>6).join(),hi=Math.max(...v),w=1+(hi?(hi-Math.min(...v))/hi:0)*3,e=m[k]||=[0,0,0,0];v.forEach((n,j)=>e[j]+=n*w);e[3]+=w}
   const t=Object.values(m).sort((a,b)=>b[3]-a[3])[0];
   x.color='#'+[0,1,2].map(j=>Math.round(t[j]/t[3]).toString(16).padStart(2,'0')).join('');
-  if(items.includes(x))store();
+  hues[x.img]=x.color;try{localStorage.setItem('hues',JSON.stringify(hues))}catch{}
+  clearTimeout(repaint);repaint=setTimeout(()=>{const left=[...document.querySelectorAll('.row')].map(r=>r.scrollLeft);render();document.querySelectorAll('.row').forEach((r,i)=>r.scrollLeft=left[i])},200);
  }catch{}
 }
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
